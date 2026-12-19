@@ -15,13 +15,21 @@ ALLOWED_TOOLS = os.environ.get(
 AWS_REGION = os.environ.get("AWS_REGION", "eu-north-1")
 AGENT_AWS_PROFILE = os.environ.get("AGENT_AWS_PROFILE")  # e.g. "infra-agent"; None = default credentials
 
-# EU inference profiles only: inference stays inside EU regions (data residency)
+# Local models run on this machine through Ollama (free, nothing leaves the laptop)
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+
+# Each model: which provider serves it, and its ID there.
+# Bedrock uses EU inference profiles only, so inference stays inside EU regions (data residency).
 MODELS = {
-    "sonnet": "eu.anthropic.claude-sonnet-5-5",  # strongest, mid price
-    "haiku": "eu.anthropic.claude-haiku-5-5",    # fast and cheap
-    "nova": "eu.amazon.nova-2-lite-v1:0",        # cheapest, different vendor
+    # Local (Ollama)
+    "qwen": {"provider": "ollama", "id": "qwen3:1.7b"},
+    "llama": {"provider": "ollama", "id": "llama3.2:3b"},
+    # Cloud (Amazon Bedrock) - enabled once account access is approved
+    "sonnet": {"provider": "bedrock", "id": "eu.anthropic.claude-sonnet-4-6"},
+    "haiku": {"provider": "bedrock", "id": "eu.anthropic.claude-haiku-4-5-20251001-v1:0"},
+    "nova": {"provider": "bedrock", "id": "eu.amazon.nova-2-lite-v1:0"},
 }
-DEFAULT_MODEL = "haiku"
+DEFAULT_MODEL = os.environ.get("DEFAULT_MODEL", "qwen")
 
 SYSTEM_PROMPT = """You are an infrastructure assistant for a small AWS platform.
 Rules:

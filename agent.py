@@ -48,16 +48,21 @@ def make_mcp_client() -> MCPClient:
     )
 
 
-def make_model(model_id: str) -> BedrockModel:
-    """Bedrock model using the agent's own AWS identity (separate from the MCP server's)."""
+def make_model(provider: str, model_id: str):
+    """Same agent, swappable model provider: local (Ollama) or cloud (Bedrock)."""
+    if provider == "ollama":
+        from strands.models.ollama import OllamaModel
+
+        return OllamaModel(host=config.OLLAMA_HOST, model_id=model_id)
+    # Bedrock uses the agent's own AWS identity (separate from the MCP server's)
     session = boto3.Session(profile_name=config.AGENT_AWS_PROFILE, region_name=config.AWS_REGION)
     return BedrockModel(model_id=model_id, boto_session=session)
 
 
-def build_agent(model_id: str, tools, quiet: bool = False, alias: str = "custom") -> Agent:
+def build_agent(provider: str, model_id: str, tools, quiet: bool = False, alias: str = "custom") -> Agent:
     kwargs = {"callback_handler": None} if quiet else {}
     return Agent(
-        model=make_model(model_id),
+        model=make_model(provider, model_id),
         tools=tools,
         system_prompt=config.SYSTEM_PROMPT,
         trace_attributes={"agent.name": "infra-agent", "model.alias": alias},
@@ -84,14 +89,16 @@ def main() -> None:
     args = parser.parse_args()
 
     setup_tracing(args.trace)
-    model_id = args.model_id or config.MODELS[args.model]
-    alias = "custom" if args.model_id else args.model
-    print(f"Model: {model_id}\n")
+    if args.model_id:
+        provider, model_id, alias = "bedrock", args.model_id, "custom"
+    else:
+        provider, model_id, alias = config.MODELS[args.model]["provider"], config.MODELS[args.model]["id"], args.model
+    print(f"Model: {model_id} ({provider})\n")
 
     mcp_client = make_mcp_client()
     with mcp_client:
         tools = mcp_client.list_tools_sync()
-        agent = build_agent(model_id, tools, alias=alias)
+        agent = build_agent(provider, model_id, tools, alias=alias)
         result = agent(args.question)
 
     print("\n\n--- run summary ---")
