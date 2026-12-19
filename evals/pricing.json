@@ -1,0 +1,6 @@
+{
+  "_note": "USD per 1,000 tokens, on-demand, from the Amazon Bedrock pricing page for your region. Leave null to skip cost.",
+  "sonnet": {"input_per_1k": null, "output_per_1k": null},
+  "haiku": {"input_per_1k": null, "output_per_1k": null},
+  "nova": {"input_per_1k": null, "output_per_1k": null}
+}

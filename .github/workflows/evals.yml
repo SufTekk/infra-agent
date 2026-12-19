@@ -1,0 +1,70 @@
+name: agent-evals
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC to AWS, no stored keys
+  contents: read
+
+concurrency:
+  group: agent-evals
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: eu-north-1
+      MCP_SERVER_PATH: ${{ github.workspace }}/mcp-infra-server/mcp-infra-server
+      # CI gets a smaller allowlist: no AWS account tools, only health + deploys
+      MCP_ALLOWED_TOOLS: get_service_health,get_recent_deploys
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the MCP server
+        uses: actions/checkout@v4
+        with:
+          repository: SufTekk/mcp-infra-server
+          path: mcp-infra-server
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: mcp-infra-server/go.mod
+
+      - name: Build the MCP server
+        working-directory: mcp-infra-server
+        run: go build -o mcp-infra-server .
+
+      - name: Placeholder profile for the MCP server (ECS tool is not allowed in CI)
+        run: |
+          mkdir -p ~/.aws
+          printf "[profile mcp-readonly]\nregion = eu-north-1\n" > ~/.aws/config
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Assume the eval role
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - name: Run evals (gate at 80%)
+        run: python evals/run_evals.py --models haiku --tags ci --fail-under 0.8
+
+      - name: Keep the MCP audit log with the results
+        if: always()
+        run: cp ~/.mcp-infra-server/audit.jsonl results/ || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: results/

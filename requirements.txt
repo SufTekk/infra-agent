@@ -1,0 +1,3 @@
+strands-agents[otel]==1.70.0
+mcp==2.3.0
+boto3==1.45.5
