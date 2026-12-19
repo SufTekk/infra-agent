@@ -1,0 +1,8 @@
+{
+  "_note": "USD per 1,000 tokens. Local Ollama models have no API cost. For Bedrock, copy on-demand prices from the Amazon Bedrock pricing page; leave null to skip.",
+  "qwen": {"input_per_1k": 0, "output_per_1k": 0},
+  "llama": {"input_per_1k": 0, "output_per_1k": 0},
+  "sonnet": {"input_per_1k": null, "output_per_1k": null},
+  "haiku": {"input_per_1k": null, "output_per_1k": null},
+  "nova": {"input_per_1k": null, "output_per_1k": null}
+}
